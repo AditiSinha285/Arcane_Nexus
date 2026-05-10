@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AI Misinformation Detector</title>
+
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Arial, sans-serif;
+        }
+
+        body{
+            background:#0f172a;
+            color:white;
+            min-height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            padding:30px;
+        }
+
+        .container{
+            width:100%;
+            max-width:1000px;
+            background:#1e293b;
+            border-radius:20px;
+            padding:30px;
+            box-shadow:0 0 20px rgba(0,0,0,0.4);
+        }
+
+        h1{
+            text-align:center;
+            margin-bottom:30px;
+            color:#38bdf8;
+        }
+
+        .grid{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:25px;
+        }
+
+        .card{
+            background:#0f172a;
+            padding:20px;
+            border-radius:15px;
+        }
+
+        h2{
+            margin-bottom:15px;
+            color:#facc15;
+        }
+
+        textarea{
+            width:100%;
+            height:180px;
+            border:none;
+            outline:none;
+            border-radius:10px;
+            padding:15px;
+            resize:none;
+            background:#334155;
+            color:white;
+            font-size:15px;
+        }
+
+        input[type="file"]{
+            margin-top:10px;
+            color:white;
+        }
+
+        button{
+            width:100%;
+            margin-top:15px;
+            padding:12px;
+            border:none;
+            border-radius:10px;
+            background:#38bdf8;
+            color:black;
+            font-weight:bold;
+            cursor:pointer;
+            transition:0.3s;
+        }
+
+        button:hover{
+            background:#0ea5e9;
+        }
+
+        .result{
+            margin-top:20px;
+            background:#334155;
+            padding:15px;
+            border-radius:10px;
+            display:none;
+        }
+
+        .loading{
+            text-align:center;
+            margin-top:10px;
+            display:none;
+            color:#94a3b8;
+        }
+
+        .badge{
+            padding:5px 10px;
+            border-radius:20px;
+            font-size:13px;
+            font-weight:bold;
+        }
+
+        .real{
+            background:#22c55e;
+            color:black;
+        }
+
+        .fake{
+            background:#ef4444;
+            color:white;
+        }
+
+        img{
+            width:100%;
+            border-radius:10px;
+            margin-top:15px;
+            display:none;
+        }
+
+        @media(max-width:800px){
+            .grid{
+                grid-template-columns:1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>AI Misinformation Detection System</h1>
+
+    <div class="grid">
+
+        <!-- TEXT DETECTOR -->
+        <div class="card">
+            <h2>Text Detector</h2>
+
+            <textarea id="textInput"
+                placeholder="Enter news/article/text..."></textarea>
+
+            <button onclick="analyzeText()">
+                Analyze Text
+            </button>
+
+            <div class="loading" id="textLoading">
+                Analyzing text...
+            </div>
+
+            <div class="result" id="textResult"></div>
+        </div>
+
+
+        <!-- IMAGE DETECTOR -->
+        <div class="card">
+            <h2>Image Detector</h2>
+
+            <input type="file" id="imageInput" accept="image/*">
+
+            <img id="preview">
+
+            <button onclick="analyzeImage()">
+                Analyze Image
+            </button>
+
+            <div class="loading" id="imageLoading">
+                Detecting image...
+            </div>
+
+            <div class="result" id="imageResult"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+
+async function analyzeText(){
+
+    const text = document.getElementById("textInput").value;
+
+    if(!text){
+        alert("Please enter text");
+        return;
+    }
+
+    document.getElementById("textLoading").style.display = "block";
+    document.getElementById("textResult").style.display = "none";
+
+    try{
+
+        const response = await fetch("/predict",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify({ text:text })
+        });
+
+        const data = await response.json();
+
+        document.getElementById("textLoading").style.display = "none";
+
+        const badgeClass =
+            data.verdict.toLowerCase().includes("fake")
+            ? "fake"
+            : "real";
+
+        document.getElementById("textResult").style.display = "block";
+
+        document.getElementById("textResult").innerHTML = `
+            <h3>
+                Verdict:
+                <span class="badge ${badgeClass}">
+                    ${data.verdict}
+                </span>
+            </h3>
+
+            <br>
+
+            <p><b>Confidence:</b> ${data.confidence}%</p>
+
+            <p><b>Dominant Signal:</b> ${data.dominant}</p>
+
+            <p><b>Needs Review:</b> ${data.needs_review}</p>
+
+            <p><b>Conflict:</b> ${data.conflict}</p>
+
+            <br>
+
+            <h4>Fact Check</h4>
+
+            <p><b>Found:</b> ${data.fact_check}</p>
+
+            <p><b>Verdict:</b> ${data.fc_verdict}</p>
+
+            <p><b>Source:</b> ${data.fc_source}</p>
+        `;
+
+    }catch(error){
+
+        document.getElementById("textLoading").style.display = "none";
+
+        alert("Error analyzing text");
+        console.log(error);
+    }
+}
+
+
+
+document.getElementById("imageInput")
+.addEventListener("change", function(event){
+
+    const file = event.target.files[0];
+
+    if(file){
+
+        const reader = new FileReader();
+
+        reader.onload = function(e){
+
+            const preview = document.getElementById("preview");
+
+            preview.src = e.target.result;
+            preview.style.display = "block";
+        };
+
+        reader.readAsDataURL(file);
+    }
+});
+
+
+
+async function analyzeImage(){
+
+    const imageFile =
+        document.getElementById("imageInput").files[0];
+
+    if(!imageFile){
+        alert("Please upload an image");
+        return;
+    }
+
+    document.getElementById("imageLoading").style.display = "block";
+    document.getElementById("imageResult").style.display = "none";
+
+    const formData = new FormData();
+    formData.append("image", imageFile);
+
+    try{
+
+        const response = await fetch("/predict-image",{
+            method:"POST",
+            body:formData
+        });
+
+        const data = await response.json();
+
+        document.getElementById("imageLoading").style.display = "none";
+
+        const badgeClass =
+            data.verdict.toLowerCase().includes("fake")
+            ? "fake"
+            : "real";
+
+        document.getElementById("imageResult").style.display = "block";
+
+        document.getElementById("imageResult").innerHTML = `
+            <h3>
+                Verdict:
+                <span class="badge ${badgeClass}">
+                    ${data.verdict}
+                </span>
+            </h3>
+
+            <br>
+
+            <p><b>AI Score:</b> ${data.score}</p>
+        `;
+
+    }catch(error){
+
+        document.getElementById("imageLoading").style.display = "none";
+
+        alert("Error analyzing image");
+        console.log(error);
+    }
+}
+
+</script>
+
+</body>
+</html>
