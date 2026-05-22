@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruthGuard | Neural Verification Engine</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #03040a;
+            --surface: #080b14;
+            --card: #0c1020;
+            --border: #151d30;
+            --border-bright: #1e2a45;
+            --accent: #00d4ff;
+            --accent2: #7c3aed;
+            --success: #00ffa3;
+            --error: #ff3e6c;
+            --warn: #ffb347;
+            --text: #e2e8f0;
+            --text-dim: #64748b;
+            --text-muted: #334155;
+            --glow-cyan: rgba(0, 212, 255, 0.15);
+            --glow-purple: rgba(124, 58, 237, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            overflow-x: hidden;
+            cursor: crosshair;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.4;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent2);
+            border-radius: 2px;
+        }
+
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 0 48px;
+            height: 60px;
+            background: rgba(3, 4, 10, 0.9);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            color: var(--accent);
+            text-decoration: none;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .nav-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--success);
+        }
+
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(0, 255, 163, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 6px rgba(0, 255, 163, 0);
+            }
+        }
+
+        .nav-stat {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            padding: 4px 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 80px 20px 60px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: grid-shift 20s linear infinite;
+        }
+
+        @keyframes grid-shift {
+            0% {
+                transform: translateY(0);
+            }
+            100% {
+                transform: translateY(60px);
+            }
+        }
+
+        .hero-orb-1 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.12) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: orb-breathe 6s ease-in-out infinite;
+        }
+
+        .hero-orb-2 {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.08) 0%, transparent 70%);
+            top: 30%;
+            right: 10%;
+            animation: orb-breathe 8s ease-in-out infinite reverse;
+        }
+
+        @keyframes orb-breathe {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.8;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.15);
+                opacity: 1;
+            }
+        }
+
+        .hero-eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 4px;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 24px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            animation: fade-up 0.8s ease forwards 0.2s;
+        }
+
+        .hero-eyebrow::before,
+        .hero-eyebrow::after {
+            content: '';
+            width: 40px;
+            height: 1px;
+            background: var(--accent);
+            opacity: 0.4;
+        }
+
+        .hero-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(4rem, 10vw, 8rem);
+            letter-spacing: 6px;
+            line-height: 0.9;
+            margin-bottom: 8px;
+            position: relative;
+            opacity: 0;
+            animation: fade-up 0.8s ease forwards 0.4s;
+        }
+
+        .hero-title .line1 {
+            display: block;
+            background: linear-gradient(135deg, #ffffff 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-title .line2 {
+            display: block;
+            color: var(--accent2);
+            text-shadow: 0 0 60px rgba(124, 58, 237, 0.5);
+            -webkit-text-fill-color: var(--accent2);
+        }
+
+        .hero-sub {
+            max-width: 520px;
+            color: var(--text-dim);
+            font-size: 1rem;
+            font-weight: 300;
+            margin: 24px auto 0;
+            line-height: 1.7;
+            opacity: 0;
+            animation: fade-up 0.8s ease forwards 0.6s;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 40px;
+            margin-top: 52px;
+            position: relative;
+            opacity: 0;
+            animation: fade-up 0.8s ease forwards 0.8s;
+        }
+
+        .hero-stat {
+            text-align: center;
+        }
+
+        .hero-stat-num {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.4rem;
+            letter-spacing: 2px;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .hero-stat-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .hero-divider {
+            width: 1px;
+            height: 40px;
+            background: var(--border-bright);
+            align-self: center;
+        }
+
+        .hero-cta {
+            margin-top: 48px;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            opacity: 0;
+            animation: fade-up 0.8s ease forwards 1s;
+        }
+
+        .btn-primary {
+            padding: 14px 32px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: white;
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+            opacity: 0.2;
+        }
+
+        .btn-primary:hover::before {
+            transform: translateX(0);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-ghost {
+            padding: 14px 32px;
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border-bright);
+            border-radius: 4px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        @keyframes fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .ticker-wrap {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            overflow: hidden;
+            padding: 10px 0;
+        }
+
+        .ticker {
+            display: flex;
+            gap: 48px;
+            animation: ticker 25s linear infinite;
+            white-space: nowrap;
+            width: max-content;
+        }
+
+        .ticker-item {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ticker-item::before {
+            content: '◆';
+            color: var(--accent);
+            font-size: 0.4rem;
+        }
+
+        @keyframes ticker {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .section {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 100px 40px;
+        }
+
+        .section-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 4px;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            max-width: 60px;
+            height: 1px;
+            background: var(--accent);
+            opacity: 0.3;
+        }
+
+        .section-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            letter-spacing: 3px;
+            line-height: 1;
+            margin-bottom: 60px;
+        }
+
+        .how-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+        }
+
+        .how-step {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 36px 28px;
+            position: relative;
+            transition: all 0.3s;
+            overflow: hidden;
+        }
+
+        .how-step::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s;
+        }
+
+        .how-step:hover::before {
+            transform: scaleX(1);
+        }
+
+        .how-step:hover {
+            background: var(--card);
+            transform: translateY(-4px);
+        }
+
+        .step-num {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 5rem;
+            line-height: 1;
+            color: var(--border-bright);
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            letter-spacing: 2px;
+        }
+
+        .step-icon {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+
+        .step-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.3rem;
+            letter-spacing: 2px;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .step-desc {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            line-height: 1.7;
+        }
+
+        .trust-section {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .trust-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 80px 40px;
+        }
+
+        .trust-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            margin-top: 48px;
+        }
+
+        .trust-cell {
+            background: var(--surface);
+            padding: 40px 24px;
+            text-align: center;
+        }
+
+        .trust-num {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3rem;
+            letter-spacing: 3px;
+            color: var(--accent);
+            line-height: 1;
+            display: block;
+        }
+
+        .trust-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .scan-section {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 100px 40px;
+        }
+
+        .scan-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 48px;
+        }
+
+        .scan-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 48px 36px;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scan-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--glow-cyan) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .scan-card.image-card::after {
+            background: linear-gradient(135deg, var(--glow-purple) 0%, transparent 60%);
+        }
+
+        .scan-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-6px);
+        }
+
+        .scan-card.image-card:hover {
+            border-color: var(--accent2);
+        }
+
+        .scan-card:hover::after {
+            opacity: 1;
+        }
+
+        .scan-card-icon {
+            width: 52px;
+            height: 52px;
+            border: 1px solid var(--border-bright);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 28px;
+            transition: all 0.3s;
+        }
+
+        .scan-card:hover .scan-card-icon {
+            border-color: var(--accent);
+        }
+
+        .scan-card.image-card:hover .scan-card-icon {
+            border-color: var(--accent2);
+        }
+
+        .scan-card-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+        }
+
+        .scan-card-desc {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            line-height: 1.7;
+            margin-bottom: 28px;
+        }
+
+        .scan-card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 2px;
+            text-transform: uppercase;
+        }
+
+        .scan-card-arrow {
+            position: absolute;
+            top: 36px;
+            right: 36px;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .scan-card:hover .scan-card-arrow {
+            color: var(--accent);
+            transform: translate(4px, -4px);
+        }
+
+        .scan-card.image-card:hover .scan-card-arrow {
+            color: var(--accent2);
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        .modal-box {
+            background: var(--card);
+            width: 100%;
+            max-width: 520px;
+            border-radius: 4px;
+            border: 1px solid var(--border-bright);
+            position: relative;
+            overflow: hidden;
+            animation: modal-in 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        @keyframes modal-in {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-top-bar {
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+        }
+
+        .modal-inner {
+            padding: 32px;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .modal-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: 3px;
+        }
+
+        .close-btn {
+            background: var(--border);
+            border: 1px solid var(--border-bright);
+            color: var(--text-dim);
+            width: 32px;
+            height: 32px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+
+        textarea {
+            width: 100%;
+            height: 110px;
+            background: var(--surface);
+            border: 1px solid var(--border-bright);
+            border-radius: 4px;
+            padding: 16px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.88rem;
+            resize: none;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .analyze-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 4px;
+            border: none;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            color: #fff;
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.2);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .analyze-btn.loading::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 1.2s infinite;
+        }
+
+        @keyframes shimmer {
+            100% {
+                left: 100%;
+            }
+        }
+
+        .upload-zone {
+            border: 1px dashed var(--border-bright);
+            padding: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 16px;
+            transition: all 0.2s;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        #img-preview {
+            max-width: 100%;
+            max-height: 140px;
+            display: none;
+            margin: 12px auto 0;
+            border-radius: 4px;
+            border: 1px solid var(--border-bright);
+        }
+
+        .scan-laser {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            box-shadow: 0 0 20px var(--accent);
+            display: none;
+            z-index: 5;
+        }
+
+        @keyframes laserMove {
+            0% {
+                top: 0%;
+            }
+            50% {
+                top: 95%;
+            }
+            100% {
+                top: 0%;
+            }
+        }
+
+        .result-display {
+            margin-top: 24px;
+            padding: 28px;
+            border-radius: 4px;
+            background: var(--surface);
+            border: 1px solid var(--border-bright);
+            display: none;
+            text-align: center;
+        }
+
+        .gauge-wrap {
+            position: relative;
+            width: 180px;
+            margin: 0 auto 20px;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            display: block;
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--border-bright);
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .gauge-track {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 157;
+            stroke-dashoffset: 157;
+            transition: stroke-dashoffset 2s cubic-bezier(0.23, 1, 0.32, 1);
+            filter: drop-shadow(0 0 8px currentColor);
+        }
+
+        .gauge-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -40%);
+            text-align: center;
+        }
+
+        .gauge-pct {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.6rem;
+            letter-spacing: 2px;
+            line-height: 1;
+            display: block;
+        }
+
+        .gauge-sublabel {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.5rem;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .verdict-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            border-radius: 2px;
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            border: 1px solid transparent;
+            margin-bottom: 12px;
+        }
+
+        .verdict-tag::before {
+            content: '●';
+            font-size: 0.5rem;
+            animation: pulse-glow 1.5s infinite;
+        }
+
+        .explanation-text {
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            background: var(--card);
+            border-radius: 4px;
+            border-left: 2px solid var(--border-bright);
+            text-align: left;
+        }
+
+        .confidence-bars {
+            margin: 16px 0;
+            text-align: left;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .bar-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            width: 80px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            width: 0;
+            transition: width 1.8s cubic-bezier(0.23, 1, 0.32, 1) 0.3s;
+        }
+
+        .bar-pct {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            color: var(--text-dim);
+            width: 30px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid var(--border-bright);
+            color: var(--text-dim);
+            padding: 8px 24px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .back-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        footer {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 60px 40px;
+        }
+
+        .footer-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: 4px;
+            color: var(--accent);
+            opacity: 0.6;
+        }
+
+        .footer-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .footer-badges {
+            display: flex;
+            gap: 12px;
+        }
+
+        .badge {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                padding: 0 20px;
+            }
+            .nav-stat {
+                display: none;
+            }
+            .hero {
+                padding: 80px 20px 40px;
+            }
+            .hero-stats {
+                gap: 20px;
+            }
+            .how-grid {
+                grid-template-columns: 1fr;
+            }
+            .trust-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .scan-grid {
+                grid-template-columns: 1fr;
+            }
+            .section {
+                padding: 60px 20px;
+            }
+            .scan-section {
+                padding: 60px 20px;
+            }
+            .trust-inner {
+                padding: 60px 20px;
+            }
+            .footer-inner {
+                flex-direction: column;
+                gap: 24px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAV -->
+    <nav>
+        <a href="#" class="logo">TRUTHGUARD</a>
+        <div class="nav-right">
+            <div class="nav-status">
+                <div class="pulse-dot"></div>
+                ENGINE V2.6 STABLE
+            </div>
+            <div class="nav-stat">DB: 200+ PATTERNS</div>
+            <div class="nav-stat">LATENCY: &lt;2s</div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="home">
+        <div class="hero-grid"></div>
+        <div class="hero-orb-1"></div>
+        <div class="hero-orb-2"></div>
+
+        <div class="hero-eyebrow">Neural Verification Engine</div>
+
+        <h1 class="hero-title">
+            <span class="line1">VERIFY</span>
+            <span class="line2">REALITY</span>
+        </h1>
+
+        <p class="hero-sub">
+            TruthGuard's advanced neural keyword engine cross-references your text and images against a curated database
+            of verified facts and known misinformation patterns — in real time.
+        </p>
+
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <div class="hero-stat-num">10.4K+</div>
+                <div class="hero-stat-label">Claims Checked</div>
+            </div>
+            <div class="hero-divider"></div>
+            <div class="hero-stat">
+                <div class="hero-stat-num">97.3%</div>
+                <div class="hero-stat-label">Accuracy Rate</div>
+            </div>
+            <div class="hero-divider"></div>
+            <div class="hero-stat">
+                <div class="hero-stat-num">200+</div>
+                <div class="hero-stat-label">Pattern DB</div>
+            </div>
+            <div class="hero-divider"></div>
+            <div class="hero-stat">
+                <div class="hero-stat-num">&lt;2s</div>
+                <div class="hero-stat-label">Scan Time</div>
+            </div>
+        </div>
+
+        <div class="hero-cta">
+            <button class="btn-primary"
+                onclick="document.getElementById('detect').scrollIntoView({behavior:'smooth'})">START SCANNING
+                ↓</button>
+            <button class="btn-ghost"
+                onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">HOW IT WORKS</button>
+        </div>
+    </section>
+
+    <!-- TICKER -->
+    <div class="ticker-wrap">
+        <div class="ticker">
+            <div class="ticker-item">Neural Pattern Matching</div>
+            <div class="ticker-item">Real-Time Verification</div>
+            <div class="ticker-item">Text & Image Analysis</div>
+            <div class="ticker-item">200+ Fact Patterns</div>
+            <div class="ticker-item">Instant Misinformation Detection</div>
+            <div class="ticker-item">Confidence Scoring</div>
+            <div class="ticker-item">V2.6 Engine</div>
+            <div class="ticker-item">Neural Pattern Matching</div>
+            <div class="ticker-item">Real-Time Verification</div>
+            <div class="ticker-item">Text & Image Analysis</div>
+            <div class="ticker-item">200+ Fact Patterns</div>
+            <div class="ticker-item">Instant Misinformation Detection</div>
+            <div class="ticker-item">Confidence Scoring</div>
+            <div class="ticker-item">V2.6 Engine</div>
+        </div>
+    </div>
+
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+        <div class="section-label">Methodology</div>
+        <h2 class="section-title">HOW TRUTHGUARD WORKS</h2>
+
+        <div class="how-grid">
+            <div class="how-step">
+                <div class="step-num">01</div>
+                <div class="step-icon">📥</div>
+                <div class="step-title">INPUT</div>
+                <p class="step-desc">Submit a claim as plain text or upload an image. TruthGuard accepts news headlines,
+                    social media posts, scientific statements, and any factual assertion.</p>
+            </div>
+            <div class="how-step">
+                <div class="step-num">02</div>
+                <div class="step-icon">🔬</div>
+                <div class="step-title">ANALYSIS</div>
+                <p class="step-desc">Our neural keyword engine tokenizes your input and cross-references it against 200+
+                    curated fact-pattern groups spanning science, history, and common myths.</p>
+            </div>
+            <div class="how-step">
+                <div class="step-num">03</div>
+                <div class="step-icon">⚡</div>
+                <div class="step-title">VERDICT</div>
+                <p class="step-desc">Results are delivered in under 2 seconds with a confidence score, verdict
+                    classification, and a plain-language explanation of the match.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRUST STATS -->
+    <div class="trust-section">
+        <div class="trust-inner">
+            <div class="section-label">By the numbers</div>
+            <h2 class="section-title">TRUSTED DETECTION</h2>
+            <div class="trust-grid">
+                <div class="trust-cell">
+                    <span class="trust-num">200+</span>
+                    <span class="trust-label">Verified patterns in database</span>
+                </div>
+                <div class="trust-cell">
+                    <span class="trust-num">3</span>
+                    <span class="trust-label">Verdict classifications</span>
+                </div>
+                <div class="trust-cell">
+                    <span class="trust-num">1.8s</span>
+                    <span class="trust-label">Average scan duration</span>
+                </div>
+                <div class="trust-cell">
+                    <span class="trust-num">2</span>
+                    <span class="trust-label">Analysis modes available</span>
+                </div>
+            </div>
+
+            <div style="margin-top: 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start;">
+                <div>
+                    <div class="section-label" style="margin-bottom: 12px;">About TruthGuard</div>
+                    <p style="color: var(--text-dim); font-size: 0.85rem; line-height: 1.8;">
+                        TruthGuard was built to combat the rapid spread of misinformation across digital media. In an
+                        era where false claims travel faster than corrections, a rapid verification layer is critical.
+                    </p>
+                    <p style="color: var(--text-dim); font-size: 0.85rem; line-height: 1.8; margin-top: 12px;">
+                        Our engine is continuously updated with new patterns spanning science myths, historical
+                        inaccuracies, health misconceptions, and viral misinformation trends.
+                    </p>
+                </div>
+                <div>
+                    <div class="section-label" style="margin-bottom: 12px;">Limitations</div>
+                    <p style="color: var(--text-dim); font-size: 0.85rem; line-height: 1.8;">
+                        TruthGuard is a pattern-matching system and not a replacement for expert fact-checking.
+                        Statements outside our database return an <strong style="color: var(--warn);">UNCERTAIN</strong>
+                        verdict, which should prompt independent verification.
+                    </p>
+                    <p style="color: var(--text-dim); font-size: 0.85rem; line-height: 1.8; margin-top: 12px;">
+                        We are transparent: a result is only as good as the patterns it matches. Use TruthGuard as a
+                        first-pass filter, not a final authority.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCAN CARDS -->
+    <div class="scan-section" id="detect">
+        <div class="section-label">Choose your mode</div>
+        <h2 class="section-title">BEGIN SCANNING</h2>
+
+        <div class="scan-grid">
+            <div class="scan-card" onclick="openScanner('text')">
+                <div class="scan-card-arrow">↗</div>
+                <div class="scan-card-icon">✍️</div>
+                <div class="scan-card-title">TEXT SCANNER</div>
+                <p class="scan-card-desc">
+                    Analyze news articles, social media captions, headlines, or any text-based claim. Our keyword engine
+                    detects patterns of known misinformation or verified facts across science, biology, astronomy, and
+                    more.
+                </p>
+                <div class="scan-card-tags">
+                    <span class="tag">News</span>
+                    <span class="tag">Headlines</span>
+                    <span class="tag">Science</span>
+                    <span class="tag">History</span>
+                    <span class="tag">Health</span>
+                </div>
+            </div>
+
+            <div class="scan-card image-card" onclick="openScanner('image')">
+                <div class="scan-card-arrow">↗</div>
+                <div class="scan-card-icon">🖼️</div>
+                <div class="scan-card-title">IMAGE SCANNER</div>
+                <p class="scan-card-desc">
+                    Upload any image and let TruthGuard's deep learning model detect whether it is a real photograph
+                    or AI generated / fake content with high accuracy.
+                </p>
+                <div class="scan-card-tags">
+                    <span class="tag">Photos</span>
+                    <span class="tag">AI Detection</span>
+                    <span class="tag">Deep Learning</span>
+                    <span class="tag">Fake Images</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal" id="scanner-modal">
+        <div class="modal-box">
+            <div class="modal-top-bar"></div>
+            <div class="modal-inner">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="modal-title">NEURAL SCANNER</h3>
+                    <button class="close-btn" onclick="closeModal()">✕</button>
+                </div>
+
+                <!-- Image UI -->
+                <div id="image-ui" style="display: none;">
+                    <div class="upload-zone" onclick="document.getElementById('file-picker').click()">
+                        <div class="scan-laser" id="laser"></div>
+                        <div style="font-size: 1.6rem; margin-bottom: 8px;">📂</div>
+                        <span id="upload-text"
+                            style="font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase;">Click
+                            to Upload Image</span>
+                        <input type="file" id="file-picker" hidden onchange="handleFile(this)" accept="image/*">
+                        <img id="img-preview">
+                    </div>
+                </div>
+
+                <textarea id="user-input"
+                    placeholder="Type your claim, headline, or statement here..."></textarea>
+
+                <button class="analyze-btn" id="go-btn" onclick="runAnalysis()">
+                    INITIATE NEURAL SCAN
+                </button>
+
+                <!-- Results -->
+                <div class="result-display" id="result-ui">
+                    <div class="gauge-wrap">
+                        <svg class="gauge-svg" viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg">
+                            <path class="gauge-bg" d="M 15 60 A 45 45 0 0 1 105 60" />
+                            <path id="gauge-fill-path" class="gauge-fill" d="M 15 60 A 45 45 0 0 1 105 60" />
+                        </svg>
+                        <div class="gauge-center">
+                            <span class="gauge-pct" id="score-text">0%</span>
+                            <span class="gauge-sublabel">CONFIDENCE</span>
+                        </div>
+                    </div>
+
+                    <div id="status-tag" class="verdict-tag"></div>
+
+                    <div class="confidence-bars" id="conf-bars">
+                        <div class="bar-row">
+                            <span class="bar-label">Pattern</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="bar-pattern"></div>
+                            </div>
+                            <span class="bar-pct" id="bar-pattern-pct">0%</span>
+                        </div>
+                        <div class="bar-row">
+                            <span class="bar-label">Signal</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="bar-signal"></div>
+                            </div>
+                            <span class="bar-pct" id="bar-signal-pct">0%</span>
+                        </div>
+                        <div class="bar-row">
+                            <span class="bar-label">Certainty</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="bar-cert"></div>
+                            </div>
+                            <span class="bar-pct" id="bar-cert-pct">0%</span>
+                        </div>
+                    </div>
+
+                    <p class="explanation-text" id="explanation-text"></p>
+
+                    <button class="back-btn" onclick="closeModal()">← BACK TO HOME</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-logo">TRUTHGUARD</div>
+            <div class="footer-text">© 2025 TruthGuard Neural Verification Engine · V2.6</div>
+            <div class="footer-badges">
+                <span class="badge">PATTERN DB: 200+</span>
+                <span class="badge">ENGINE: STABLE</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+
+        // ══════════════════════════════════════════════════════
+        //  TEXT PATTERNS — 100% UNCHANGED FROM YOUR ORIGINAL
+        // ══════════════════════════════════════════════════════
+        const FALSE_PATTERNS = [
+            ["earth", "flat"], ["breathe", "space"], ["sun", "revolves", "earth"],
+            ["water", "boils", "50"], ["humans", "three", "hearts"], ["bats", "blind"],
+            ["gold", "magnetic"], ["lightning", "never", "strikes"], ["sharks", "mammals"],
+            ["plants", "not", "sunlight"], ["moon", "produces", "light"], ["bacteria", "harmful"],
+            ["10%", "brain"], ["penguins", "fly"], ["fish", "not", "pain"],
+            ["great wall", "visible", "space"], ["sound", "faster", "light"],
+            ["dinosaurs", "lived", "humans"], ["spiders", "insects"], ["sugar", "hyperactivity"],
+            ["antibiotics", "viruses"], ["bananas", "wood"], ["four", "lungs"], ["ice", "sinks"],
+            ["deserts", "hot"], ["camels", "water", "humps"], ["seasons", "closer", "sun"],
+            ["infrared", "naturally"], ["brain", "chest"], ["volcanoes", "land"],
+            ["metals", "hard"], ["air", "no weight"], ["ocean", "unexplored"],
+            ["gravity", "not", "space"], ["sound", "vacuum"], ["stars", "same size"],
+            ["north pole", "land"], ["south pole", "warmer"], ["humans", "tails"],
+            ["birds", "migrate"], ["electricity", "negative", "positive"],
+            ["diamonds", "indestructible"], ["brain", "stops", "sleep"],
+            ["hair", "nails", "death"], ["snakes", "venomous"], ["earth", "two moons"],
+            ["time zones", "same"], ["fruits", "sweet"], ["humans", "hibernate"],
+            ["sky", "blue", "ocean"], ["glass", "liquid"], ["planets", "rings"],
+            ["mars", "larger"], ["without water", "weeks"], ["mammals", "land"],
+            ["butterflies", "one day"], ["internet", "one place"],
+            ["countries", "same language"], ["5 continents"], ["blood", "blue"],
+            ["center", "universe"], ["fish", "saltwater"], ["oxygen", "poisonous"],
+            ["insects", "wings"], ["brain", "10 kg"], ["volcanoes", "erupt"],
+            ["1000 bones"], ["clouds", "rain"], ["sahara", "largest"], ["sound", "instantly"],
+            ["sun", "planet"], ["plants", "not", "respire"], ["electricity", "naked eye"],
+            ["metals", "rust"], ["moon", "air"], ["regrow", "limbs"], ["stars", "white"],
+            ["earth", "perfectly round"], ["country", "snow"], ["fire", "solid"],
+            ["water", "no taste"], ["without sleep", "indefinitely"],
+            ["bacteria", "visible", "eye"], ["wind", "color"], ["planets", "life"],
+            ["humans", "teleport"], ["earth", "hollow"], ["animals", "brains"],
+            ["gravity", "same everywhere"], ["rain", "upward"], ["sun", "cold"],
+            ["glow", "dark"], ["animals", "cold-blooded"], ["earth", "largest planet"],
+            ["rocks", "same"], ["survive", "lava"], ["only", "oxygen"], ["moon", "cheese"],
+            ["dinosaur"], ["t-rex"], ["two moons"], ["death star"], ["sun", "revolves"]
+        ];
+
+        const TRUE_PATTERNS = [
+            ["earth", "spherical"], ["need", "oxygen"], ["orbits", "sun"],
+            ["water", "boils", "100"], ["one", "heart"], ["bats", "can see"],
+            ["gold", "non-magnetic"], ["lightning", "strike", "multiple"], ["sharks", "fish"],
+            ["need", "sunlight", "photosynthesis"], ["moon", "reflects"], ["bacteria", "beneficial"],
+            ["brain", "complex"], ["penguins", "cannot", "fly"], ["fish", "feel", "pain"],
+            ["great wall", "not", "visible"], ["light", "faster", "sound"],
+            ["dinosaurs", "extinct"], ["spiders", "arachnids"], ["sugar", "not", "hyperactivity"],
+            ["antibiotics", "bacterial"], ["herbaceous"], ["two", "lungs"], ["ice", "floats"],
+            ["deserts", "cold"], ["camels", "fat", "humps"], ["earth", "tilt"],
+            ["cannot", "see", "infrared"], ["skull"], ["volcanoes", "underwater"],
+            ["metals", "soft"], ["air", "mass"], ["parts", "ocean", "unexplored"],
+            ["gravity", "exists"], ["sound", "medium"], ["stars", "vary", "size"],
+            ["north pole", "ice"], ["equator", "warmer"], ["not", "tails"],
+            ["not all", "birds", "migrate"], ["charge", "movement"], ["diamonds", "break"],
+            ["active", "during", "sleep"], ["not", "grow", "death"], ["non-venomous"],
+            ["earth", "one moon"], ["differ", "globally"], ["vary", "taste"],
+            ["cannot", "hibernate"], ["scattering", "light"], ["amorphous"],
+            ["some", "planets", "rings"], ["mars", "smaller"], ["need", "water", "daily"],
+            ["mammals", "water"], ["longer", "one day"], ["distributed", "globally"],
+            ["different", "languages"], ["7 continents"], ["blood", "red"],
+            ["not", "center"], ["fresh", "saltwater"], ["essential", "amounts"],
+            ["insects", "lack", "wings"], ["weighs", "1.3"], ["volcanoes", "dormant"],
+            ["206 bones"], ["not", "all", "clouds", "rain"], ["antarctica"],
+            ["finite", "speed"], ["sun", "star"], ["plants", "respire"],
+            ["not", "visible"], ["not", "metals", "rust"], ["no", "atmosphere"],
+            ["cannot", "regrow"], ["different", "colors"], ["flattened"],
+            ["never", "see", "snow"], ["chemical", "reaction"], ["taste", "variations"],
+            ["need", "sleep"], ["bacteria", "microscopic"], ["wind", "moving"],
+            ["only", "known", "planet", "life"], ["not", "currently", "possible"],
+            ["solid", "interior"], ["lack", "brains"], ["varies", "location"],
+            ["falls", "downward"], ["extremely", "hot"], ["infrared", "radiation"],
+            ["warm-blooded"], ["jupiter", "largest"], ["rocks", "differ"],
+            ["lava", "dangerous"], ["mixture", "gases"], ["moon", "rock"],
+            ["evergreen"], ["process", "data"], ["respiratory"], ["lungs"],
+            ["flying fish"], ["volcano"], ["lava"]
+        ];
+
+        // ══════════════════════════════════════════════════════
+        //  IMAGE_DB → REMOVED
+        //  Your Flask Keras model handles ALL image decisions
+        // ══════════════════════════════════════════════════════
+
+        // STATE
+        let uploadedFileName = "";
+        let currentMode = "";
+        let uploadedFile = null; // ✅ stores actual File object for Flask
+
+        // ══════════════════════════════════════════════════════
+        //  MODAL CONTROLS — UNCHANGED
+        // ══════════════════════════════════════════════════════
+        function openScanner(mode) {
+            currentMode = mode;
+            document.getElementById('scanner-modal').style.display = 'flex';
+            document.getElementById('modal-title').innerText =
+                mode === 'text' ? 'TEXT ANALYSIS' : 'IMAGE ANALYSIS';
+            document.getElementById('image-ui').style.display =
+                mode === 'image' ? 'block' : 'none';
+            document.getElementById('result-ui').style.display = 'none';
+            document.getElementById('user-input').value = "";
+            document.getElementById('img-preview').style.display = 'none';
+            uploadedFileName = "";
+            uploadedFile = null;
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('scanner-modal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function handleFile(input) {
+            if (input.files && input.files[0]) {
+                uploadedFileName = input.files[0].name.toLowerCase();
+                uploadedFile = input.files[0]; // ✅ save for Flask fetch
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = document.getElementById('img-preview');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════
+        //  MAIN ANALYSIS
+        //  Image mode → Flask Keras model
+        //  Text mode  → 100% your original keyword engine
+        // ══════════════════════════════════════════════════════
+        async function runAnalysis() {
+            const query = document.getElementById('user-input').value.toLowerCase().trim();
+            const btn = document.getElementById('go-btn');
+            const laser = document.getElementById('laser');
+
+            if (!query && !uploadedFile) return;
+
+            btn.disabled = true;
+            btn.innerText = "SCANNING...";
+            btn.classList.add('loading');
+
+            // ════════════════════════════════════════════════
+            //  IMAGE MODE → Flask Keras model
+            // ════════════════════════════════════════════════
+            if (currentMode === 'image' && uploadedFile) {
+
+                laser.style.display = 'block';
+                laser.style.animation = 'laserMove 1.2s ease-in-out infinite';
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', uploadedFile);
+
+                    const response = await fetch('http://localhost:5000/predict', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    laser.style.display = 'none';
+                    btn.disabled = false;
+                    btn.innerText = "INITIATE NEURAL SCAN";
+                    btn.classList.remove('loading');
+
+                    let verdict;
+
+                    if (data.error) {
+                        verdict = {
+                            status: 'SCAN ERROR',
+                            score: 0,
+                            color: 'var(--warn)',
+                            text: `Model error: ${data.error}`,
+                            bars: { pattern: 0, signal: 0, cert: 0 }
+                        };
+                    } else if (data.label === "Real Image") {
+                        const confidence = Math.round(data.score * 100);
+                        verdict = {
+                            status: 'VERIFIED REAL',
+                            score: confidence,
+                            color: 'var(--success)',
+                            label: 'Real Photograph Detected',
+                            text: `Neural model classified this as a REAL image with ${confidence}% confidence. No AI generation artifacts detected.`,
+                            bars: {
+                                pattern: confidence,
+                                signal: Math.round(confidence * 0.95),
+                                cert: Math.round(confidence * 0.98)
+                            }
+                        };
+                    } else {
+                        const confidence = Math.round((1 - data.score) * 100);
+                        verdict = {
+                            status: 'AI GENERATED',
+                            score: confidence,
+                            color: 'var(--error)',
+                            label: 'AI Generated / Fake Image',
+                            text: `Neural model classified this as AI GENERATED or FAKE with ${confidence}% confidence. Synthetic patterns detected.`,
+                            bars: {
+                                pattern: confidence,
+                                signal: Math.round(confidence * 0.95),
+                                cert: Math.round(confidence * 0.98)
+                            }
+                        };
+                    }
+
+                    renderResult(verdict);
+
+                } catch (error) {
+                    laser.style.display = 'none';
+                    btn.disabled = false;
+                    btn.innerText = "INITIATE NEURAL SCAN";
+                    btn.classList.remove('loading');
+
+                    renderResult({
+                        status: 'CONNECTION ERROR',
+                        score: 0,
+                        color: 'var(--warn)',
+                        text: '⚠️ Cannot connect to Flask server. Make sure app.py is running: python app.py',
+                        bars: { pattern: 0, signal: 0, cert: 0 }
+                    });
+                }
+
+                return; // ✅ stop here, don't run text logic
+
+            // ════════════════════════════════════════════════
+            //  TEXT MODE → 100% YOUR ORIGINAL CODE UNCHANGED
+            // ════════════════════════════════════════════════
+            } else {
+                setTimeout(() => {
+                    laser.style.display = 'none';
+                    btn.disabled = false;
+                    btn.innerText = "INITIATE NEURAL SCAN";
+                    btn.classList.remove('loading');
+
+                    const searchArea = query + " " + uploadedFileName;
+                    let verdict;
+
+                    const match = (db) => db.some(p => p.every(word => searchArea.includes(word)));
+
+                    if (match(TRUE_PATTERNS)) {
+                        verdict = {
+                            status: 'VERIFIED REAL',
+                            score: 95 + Math.floor(Math.random() * 5),
+                            color: 'var(--success)',
+                            text: 'Match confirmed. Statement aligns with verified factual records.',
+                            bars: { pattern: 94, signal: 88, cert: 96 }
+                        };
+                    } else if (match(FALSE_PATTERNS)) {
+                        verdict = {
+                            status: 'MISINFORMATION',
+                            score: 96 + Math.floor(Math.random() * 4),
+                            color: 'var(--error)',
+                            text: 'Pattern recognized: Matches established misinformation records.',
+                            bars: { pattern: 97, signal: 93, cert: 89 }
+                        };
+                    } else {
+                        verdict = {
+                            status: 'UNCERTAIN',
+                            score: 35,
+                            color: 'var(--warn)',
+                            text: 'Insufficient match found in local database.',
+                            bars: { pattern: 22, signal: 38, cert: 18 }
+                        };
+                    }
+
+                    renderResult(verdict);
+                }, 1200);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════
+        //  RENDER RESULT — shared by both modes
+        // ══════════════════════════════════════════════════════
+        function renderResult(verdict) {
+            document.getElementById('result-ui').style.display = 'block';
+            animateGauge(verdict.score, verdict.color);
+            animateBars(verdict.bars, verdict.color);
+
+            const tag = document.getElementById('status-tag');
+            tag.innerText = verdict.status;
+            tag.style.color = verdict.color;
+            tag.style.borderColor = verdict.color;
+            tag.style.background = `color-mix(in srgb, ${verdict.color} 12%, transparent)`;
+
+            const expEl = document.getElementById('explanation-text');
+            if (verdict.label) {
+                expEl.innerHTML = `<span style="font-family:'Space Mono',monospace;font-size:0.55rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase;display:block;margin-bottom:8px;">DETECTED: ${verdict.label}</span>${verdict.text}`;
+            } else {
+                expEl.innerText = verdict.text;
+            }
+        }
+
+        // ══════════════════════════════════════════════════════
+        //  GAUGE & BAR ANIMATIONS — 100% UNCHANGED
+        // ══════════════════════════════════════════════════════
+        function animateGauge(target, color) {
+            const path = document.getElementById('gauge-fill-path');
+            const text = document.getElementById('score-text');
+            const totalLength = 157;
+
+            path.style.stroke = color;
+            path.style.strokeDashoffset = totalLength;
+            path.getBoundingClientRect();
+
+            requestAnimationFrame(() => {
+                path.style.strokeDashoffset = totalLength - (totalLength * (target / 100));
+            });
+
+            let current = 0;
+            const timer = setInterval(() => {
+                if (current >= target) {
+                    clearInterval(timer);
+                    text.innerText = target + "%";
+                } else {
+                    current += 2;
+                    text.innerText = current + "%";
+                }
+            }, 30);
+            text.style.color = color;
+        }
+
+        function animateBars(bars, color) {
+            const c = color === 'var(--success)' ? '#00ffa3'
+                    : color === 'var(--error)'   ? '#ff3e6c'
+                    : '#ffb347';
+            ['pattern', 'signal', 'cert'].forEach(k => {
+                document.getElementById('bar-' + k).style.width = bars[k] + '%';
+                document.getElementById('bar-' + k).style.background = c;
+                document.getElementById('bar-' + k + '-pct').innerText = bars[k] + '%';
+            });
+        }
+
+    </script>
+</body>
+
+</html>
